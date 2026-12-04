@@ -1,4 +1,4 @@
-# A chave da IA nunca vai para o GitHub
+# Segredos secretos
 .streamlit/secrets.toml
 
 # Arquivos temporários do Python
