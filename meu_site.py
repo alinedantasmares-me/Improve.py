@@ -219,41 +219,55 @@ ICONES = {
     "Progresso": "📊",
 }
 
-# Animação de fogos de artifício (HTML e JavaScript), mostrada ao concluir a trilha
+# Animação de fogos de artifício (JavaScript), mostrada ao concluir a trilha.
+# O script cria uma tela de desenho (canvas) do tamanho da janela, por cima de tudo,
+# solta as explosões por alguns segundos e depois apaga a tela de desenho.
 FOGOS_HTML = """
-<canvas id="c" style="width:100%;height:340px;display:block"></canvas>
 <script>
-const c = document.getElementById("c");
-const ctx = c.getContext("2d");
-c.width = c.clientWidth; c.height = 340;
-const cores = ["#7C3AED", "#F59E0B", "#EC4899", "#22C55E", "#3B82F6", "#FDE68A"];
-let particulas = [];
-function explodir() {
-  const x = Math.random() * c.width * 0.8 + c.width * 0.1;
-  const y = Math.random() * 140 + 50;
-  const cor = cores[Math.floor(Math.random() * cores.length)];
-  for (let i = 0; i < 70; i++) {
-    const ang = Math.random() * 2 * Math.PI, vel = Math.random() * 4 + 1;
-    particulas.push({x: x, y: y, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, vida: 70, cor: cor});
+(function () {
+  const c = document.createElement("canvas");
+  c.style.cssText = "position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:999999";
+  document.body.appendChild(c);
+  const ctx = c.getContext("2d");
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const cores = ["#7C3AED", "#F59E0B", "#EC4899", "#22C55E", "#3B82F6", "#FDE68A"];
+  let particulas = [];
+  function explodir() {
+    const x = Math.random() * c.width * 0.8 + c.width * 0.1;
+    const y = Math.random() * c.height * 0.4 + c.height * 0.1;
+    const cor = cores[Math.floor(Math.random() * cores.length)];
+    for (let i = 0; i < 90; i++) {
+      const ang = Math.random() * 2 * Math.PI, vel = Math.random() * 6 + 2;
+      particulas.push({x: x, y: y, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, vida: 90, cor: cor});
+    }
   }
-}
-let quadro = 0;
-function animar() {
-  ctx.clearRect(0, 0, c.width, c.height);
-  if (quadro % 25 === 0 && quadro < 300) explodir();
-  particulas = particulas.filter(p => p.vida > 0);
-  for (const p of particulas) {
-    p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.vida -= 1;
-    ctx.globalAlpha = p.vida / 70;
-    ctx.fillStyle = p.cor;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 2 * Math.PI); ctx.fill();
+  let quadro = 0;
+  function animar() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    if (quadro % 20 === 0 && quadro < 300) explodir();
+    particulas = particulas.filter(p => p.vida > 0);
+    for (const p of particulas) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.vida -= 1;
+      ctx.globalAlpha = p.vida / 90;
+      ctx.fillStyle = p.cor;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 2 * Math.PI); ctx.fill();
+    }
+    quadro += 1;
+    if (quadro < 420) requestAnimationFrame(animar); else c.remove();
   }
-  quadro += 1;
-  if (quadro < 400) requestAnimationFrame(animar);
-}
-animar();
+  animar();
+})();
 </script>
 """
+
+
+def mostrar_fogos():
+    # Nas versões novas do Streamlit, o script roda na própria página e cobre a tela toda.
+    # Nas antigas, essa opção não existe; então os fogos aparecem dentro de uma caixa.
+    try:
+        st.html(FOGOS_HTML, unsafe_allow_javascript=True)
+    except TypeError:
+        components.html(FOGOS_HTML, height=350)
 
 
 def atualizar_nivel(nivel, acertos, erros):
@@ -460,11 +474,7 @@ elif menu == "Exercícios":
     # Tela de conclusão da trilha, com fogos de artifício
     if st.session_state.concluiu:
         st.header("🏆 Trilha concluída!")
-        # st.iframe existe nas versões novas do Streamlit; nas antigas, usa components.html
-        if hasattr(st, "iframe"):
-            st.iframe(FOGOS_HTML, height=350)
-        else:
-            components.html(FOGOS_HTML, height=350)
+        mostrar_fogos()
         st.success("Você acertou 3 seguidas no nível 5. Parabéns!")
         col1, col2 = st.columns(2)
         if col1.button("Continuar praticando"):
