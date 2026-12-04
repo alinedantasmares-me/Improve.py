@@ -1,0 +1,5 @@
+# A chave da IA nunca vai para o GitHub
+.streamlit/secrets.toml
+
+# Arquivos temporários do Python
+__pycache__/

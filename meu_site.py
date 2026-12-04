@@ -1,104 +1,190 @@
-import random
-import streamlit as st
+# Improve.py: site para praticar a leitura de código Python.
+# O aluno vê um código, diz o que ele imprime e o site corrige na hora.
+# O nível (de 1 a 5) sobe com 2 acertos seguidos e desce com 2 erros seguidos.
+# Autora: Aline Dantas Mares. Projeto da disciplina de APC.
 
+import random            # para sortear as questões
+import streamlit as st   # para transformar o código Python em site
+
+# Título e ícone da aba do navegador (precisa ser o primeiro comando do Streamlit)
 st.set_page_config(page_title="Improve.py", page_icon="📚")
 
+# Lista de questões. Cada questão é um dicionário com:
+#   nivel:    de 1 a 5, decide em qual nível ela aparece
+#   codigo:   o código mostrado ao aluno
+#   resposta: o que o código imprime (conferido rodando o código)
+#   dica:     dica opcional, antes de responder (lembra a regra do assunto)
+#   dica2:    dica depois do erro, usada quando a IA não responde
 EXERCICIOS = [
+    # Nível 1: Contas
     {
+        "nivel": 1,
         "codigo": "print(2 + 3)",
         "resposta": "5",
+        "dica": "O print mostra na tela o resultado do que está dentro dos parênteses.",
+        "dica2": "Não precisa digitar o print nem os parênteses: só o que aparece na tela.",
     },
     {
-        "codigo": "print('casa'.upper())",
-        "resposta": "CASA",
-    },
-    {
+        "nivel": 1,
         "codigo": "x = 4\nprint(x * 2)",
         "resposta": "8",
+        "dica": "A variável x guarda um valor, e o * é a multiplicação.",
+        "dica2": "Troque o x pelo valor que ele guarda e faça a conta.",
     },
     {
+        "nivel": 1,
+        "codigo": "print(2 + 3 * 4)",
+        "resposta": "14",
+        "dica": "No Python, como na matemática, a multiplicação é feita antes da soma.",
+        "dica2": "Faça primeiro 3 * 4 e só depois some o 2.",
+    },
+    {
+        "nivel": 1,
+        "codigo": "print((2 + 3) * 4)",
+        "resposta": "20",
+        "dica": "Os parênteses mudam a ordem: o que está dentro deles é feito primeiro.",
+        "dica2": "Resolva primeiro 2 + 3 e depois multiplique por 4.",
+    },
+
+    # Nível 2: Divisão e resto
+    {
+        "nivel": 2,
+        "codigo": "print(10 / 2)",
+        "resposta": "5.0",
+        "dica": "Em Python, a divisão com / sempre dá um número com casa decimal, mesmo quando a conta é exata.",
+        "dica2": "Pense no resultado da divisão e lembre como o Python escreve números com casa decimal.",
+    },
+    {
+        "nivel": 2,
+        "codigo": "print(7 / 2)",
+        "resposta": "3.5",
+        "dica": "Em Python, a divisão com / sempre dá um número com casa decimal.",
+        "dica2": "7 não divide exatamente por 2: o resultado tem parte decimal.",
+    },
+    {
+        "nivel": 2,
+        "codigo": "print(7 % 2)",
+        "resposta": "1",
+        "dica": "O % não é porcentagem: ele dá o resto da divisão.",
+        "dica2": "Divida 7 por 2 em números inteiros. Quanto sobra?",
+    },
+    {
+        "nivel": 2,
+        "codigo": "print(9 // 2)",
+        "resposta": "4",
+        "dica": "O // faz a divisão e joga fora a parte decimal.",
+        "dica2": "Divida 9 por 2 e fique só com a parte inteira.",
+    },
+
+    # Nível 3: Textos
+    {
+        "nivel": 3,
         "codigo": "print(len('uva'))",
         "resposta": "3",
+        "dica": "len conta quantos caracteres o texto tem.",
+        "dica2": "Conte as letras da palavra entre aspas, uma por uma.",
     },
     {
-        "codigo": """def contar_vogais(texto):
-    total = 0
-    for letra in texto:
-        if letra in 'aeiou':
-            total += 1
-    return total
-
-print(contar_vogais('programacao'))""",
-        "resposta": "5",
+        "nivel": 3,
+        "codigo": "print('casa'.upper())",
+        "resposta": "CASA",
+        "dica": "upper vem de uppercase, que em inglês quer dizer letra maiúscula.",
+        "dica2": "A palavra continua a mesma, só muda o tamanho das letras.",
     },
     {
-        "codigo": """x = 10
-
-def dobrar(x):
-    x = x * 2
-    return x
-
-dobrar(x)
-print(x)""",
-        "resposta": "10",
+        "nivel": 3,
+        "codigo": "nome = 'maria'\nprint(nome[0])",
+        "resposta": "m",
+        "dica": "Os colchetes pegam uma letra pela posição, e a contagem começa no zero.",
+        "dica2": "Se a contagem começa no zero, qual letra está na posição 0?",
     },
     {
-        "codigo": """a = [1, 2, 3]
-b = a
-b.append(4)
-print(len(a))""",
-        "resposta": "4",
+        "nivel": 3,
+        "codigo": "nome = 'maria'\nprint(nome[-1])",
+        "resposta": "a",
+        "dica": "Números negativos nos colchetes contam a partir do fim do texto.",
+        "dica2": "-1 é a primeira posição contando de trás para frente.",
     },
-    {   "codigo": """numeros = [1, 2, 3, 4, 5]
-k = 2
 
-rotacionada = numeros[-k:] + numeros[:-k]
-print(rotacionada)""",
-        "resposta": "[4, 5, 1, 2, 3]"
-    },
-    {   "codigo": """def primeiro_par(numeros):
-    for n in numeros:
-        if n % 2 == 0:
-            return n
-    return -1
-
-print(primeiro_par([3, 7, 8, 10]), primeiro_par([1, 5]))""",
-        "resposta": "8 -1",
+    # Nível 4: Decisões (if)
+    {
+        "nivel": 4,
+        "codigo": """idade = 18
+if idade >= 18:
+    print('adulto')
+else:
+    print('menor')""",
+        "resposta": "adulto",
+        "dica": "O if testa uma condição: se for verdadeira, roda o bloco de baixo; se for falsa, roda o do else.",
+        "dica2": "Repare no sinal >=: ele quer dizer maior ou igual.",
     },
     {
-        "codigo": """def classificar(nota):
-    if nota >= 5:
-        return 'recuperacao'
-    elif nota >= 7:
-        return 'aprovado'
-    else:
-        return 'reprovado'
-
-print(classificar(8))""",
+        "nivel": 4,
+        "codigo": """x = 4
+if x > 2 and x < 10:
+    print('dentro')
+else:
+    print('fora')""",
+        "resposta": "dentro",
+        "dica": "Com and, as duas condições precisam ser verdadeiras para o if rodar.",
+        "dica2": "Teste as duas partes com x valendo 4: é maior que 2? E menor que 10?",
+    },
+    {
+        "nivel": 4,
+        "codigo": """n = 7
+if n % 2 == 0:
+    print('par')
+else:
+    print('impar')""",
+        "resposta": "impar",
+        "dica": "n % 2 dá o resto da divisão por 2. Número par tem resto 0.",
+        "dica2": "Calcule o resto de 7 dividido por 2 e compare com 0.",
+    },
+    {
+        "nivel": 4,
+        "codigo": """nota = 6
+if nota >= 7:
+    print('aprovado')
+else:
+    print('recuperacao')""",
         "resposta": "recuperacao",
+        "dica": "O if só roda o primeiro bloco se a condição for verdadeira.",
+        "dica2": "Com a nota valendo 6, a condição nota >= 7 é verdadeira ou falsa?",
     },
-     {
-        "codigo": """palavras = ['sol', 'lua', 'sol', 'mar', 'sol']
-contagem = {}
 
-for p in palavras:
-    contagem[p] = contagem.get(p, 0) + 1
-
-print(contagem['sol'], len(contagem))""",
-        "resposta": "3 3",
-    },
+    # Nível 5: Repetição e funções
     {
-        "codigo": """n = 10
-passos = 0
-
-while n > 1:
-    n = n // 2
-    passos += 1
-
-print(passos)""",
+        "nivel": 5,
+        "codigo": """total = 0
+for i in range(3):
+    total += 1
+print(total)""",
         "resposta": "3",
+        "dica": "range(3) gera três números: 0, 1 e 2. O for repete o bloco uma vez para cada um.",
+        "dica2": "A cada volta, total ganha 1. Quantas voltas o for dá?",
     },
     {
+        "nivel": 5,
+        "codigo": """total = 0
+for i in range(1, 4):
+    total += i
+print(total)""",
+        "resposta": "6",
+        "dica": "range(1, 4) começa no 1 e para antes do 4.",
+        "dica2": "Escreva os valores que o i assume e some todos.",
+    },
+    {
+        "nivel": 5,
+        "codigo": """def dobro(n):
+    return n * 2
+
+print(dobro(5))""",
+        "resposta": "10",
+        "dica": "A função recebe um número e devolve o resultado com return.",
+        "dica2": "Dentro da função, o n vale 5. O que o return devolve?",
+    },
+    {
+        "nivel": 5,
         "codigo": """n = 6
 fatorial = 1
 
@@ -106,12 +192,25 @@ for i in range(1, n + 1):
     fatorial *= i
 print(f"{n}! = {fatorial}")""",
         "resposta": "6! = 720",
+        "dica": "O fatorial multiplica todos os números de 1 até n.",
+        "dica2": "Calcule 1 × 2 × 3 × 4 × 5 × 6 e repare no formato do texto do print.",
     },
-        
 ]
 
 
 
+# Nome do tema de cada nível.
+TEMAS = {
+    1: "Contas",
+    2: "Divisão e resto",
+    3: "Textos",
+    4: "Decisões (if)",
+    5: "Repetição e funções",
+}
+
+
+# Regra do nível: recebe o nível e os contadores e devolve o nível novo.
+# Não mexe na tela, por isso pode ser testada sozinha (ver teste.py).
 def atualizar_nivel(nivel, acertos, erros):
     if acertos >= 2 and nivel < 5:
         return nivel + 1
@@ -120,7 +219,8 @@ def atualizar_nivel(nivel, acertos, erros):
     return nivel
 
 
-
+# Memória do site (session_state): o Streamlit roda o arquivo inteiro a cada clique,
+# então tudo que precisa ser lembrado fica aqui. Este bloco só roda na primeira vez.
 if "nivel" not in st.session_state:
     st.session_state.nivel = 1
     st.session_state.acertos_seguidos = 0
@@ -129,28 +229,124 @@ if "nivel" not in st.session_state:
     st.session_state.total_acertos = 0
 
 
+# Sorteia uma questão do nível pedido, diferente da que está na tela.
+def sortear_questao(nivel, atual):
+    # Monta uma lista só com as questões do nível
+    opcoes = []
+    for q in EXERCICIOS:
+        if q["nivel"] == nivel:
+            opcoes.append(q)
+
+    # Tira a questão atual, para não repetir a mesma em seguida
+    if atual in opcoes and len(opcoes) > 1:
+        opcoes.remove(atual)
+
+    return random.choice(opcoes)
 
 
+def carregar_questao(atual):
+    # Sorteia uma questão do nível do aluno e zera o que é de cada questão
+    st.session_state.atual = sortear_questao(st.session_state.nivel, atual)
+    st.session_state.respondida = False
+    st.session_state.tentativas = 0
+    st.session_state.viu_dica = False
+
+
+def registrar_resultado(certo):
+    # Atualiza totais, contadores e nível. Só é chamada na primeira tentativa.
+    st.session_state.total_respondidas += 1
+
+    if certo:
+        st.session_state.acertos_seguidos += 1
+        st.session_state.erros_seguidos = 0
+        st.session_state.total_acertos += 1
+    else:
+        st.session_state.erros_seguidos += 1
+        st.session_state.acertos_seguidos = 0
+
+    nivel_antigo = st.session_state.nivel
+
+    st.session_state.nivel = atualizar_nivel(
+        st.session_state.nivel,
+        st.session_state.acertos_seguidos,
+        st.session_state.erros_seguidos,
+    )
+
+    if st.session_state.nivel != nivel_antigo:
+        st.session_state.acertos_seguidos = 0
+        st.session_state.erros_seguidos = 0
+
+        if st.session_state.nivel > nivel_antigo:
+            st.balloons()
+            st.info("Você subiu para o nível " + str(st.session_state.nivel) + "!")
+        else:
+            st.info("Você desceu para o nível " + str(st.session_state.nivel) + ".")
+
+
+# Modelo de IA usado nas dicas. Confira o nome no Google AI Studio.
+MODELO_IA = "gemini-3.5-flash"
+
+
+def gerar_dica_ia(ex, resposta_aluno):
+    # Pede à IA uma dica sobre o erro do aluno, sem entregar a resposta.
+    # Se der qualquer problema (sem internet, sem chave, resposta entregue),
+    # o site usa a dica 2 escrita à mão.
+    try:
+        from google import genai
+
+        cliente = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+        pedido = (
+            "Você é um tutor de Python para iniciantes.\n"
+            "Código:\n" + ex["codigo"] + "\n"
+            "Saída correta: " + ex["resposta"] + "\n"
+            "O aluno respondeu: " + resposta_aluno + "\n"
+            "Em no máximo duas frases, em português simples, explique o que o aluno "
+            "pode ter confundido. Não diga a saída correta."
+        )
+        retorno = cliente.models.generate_content(model=MODELO_IA, contents=pedido)
+        texto = retorno.text.strip()
+
+        # Conferência: se a IA entregou a resposta, usa a dica escrita
+        if len(ex["resposta"]) >= 3 and ex["resposta"].lower() in texto.lower():
+            return "Dica: " + ex["dica2"]
+
+        return "Dica gerada por IA (pode conter erros): " + texto
+    except Exception:
+        return "Dica: " + ex["dica2"]
+
+
+# Menu lateral com as três páginas
 menu = st.sidebar.radio("Menu", ["Início", "Exercícios", "Progresso"])
 
+# ---------- Página Início ----------
 if menu == "Início":
     st.title("Bem-Vindo!")
     st.write("Este site ajuda você a descobrir o seu nível e melhorar suas habilidades em programação.")
+# ---------- Página Exercícios ----------
 elif menu == "Exercícios":
     st.title("Exercícios")
 
+    # Primeira questão, quando a página abre pela primeira vez
     if "atual" not in st.session_state:
-        st.session_state.atual = random.choice(EXERCICIOS)
-        st.session_state.respondida = False
+        carregar_questao(None)
 
     ex = st.session_state.atual
     st.subheader("O que este código imprime?")
     st.code(ex["codigo"], language="python")
-    
+
+    # Dica 1: opcional, antes de responder
+    if not st.session_state.respondida:
+        if st.button("Ver dica"):
+            st.session_state.viu_dica = True
+        if st.session_state.viu_dica:
+            st.info("Dica: " + ex["dica"])
+
+    # Formulário: permite enviar com Enter e limpa a caixa depois do envio
     with st.form("form_resposta", clear_on_submit=True):
         resposta = st.text_input("Sua resposta")
         verificar = st.form_submit_button("Verificar")
 
+    # Três situações ao enviar: questão já encerrada, resposta vazia ou resposta válida
     if verificar and st.session_state.respondida:
         st.warning("Você já respondeu esta questão. Clique em Próxima questão.")
 
@@ -158,52 +354,48 @@ elif menu == "Exercícios":
         st.warning("Digite uma resposta antes de verificar.")
 
     elif verificar:
-        st.session_state.respondida = True
-        st.session_state.total_respondidas += 1
-        
-        if resposta.replace(" ", "").lower() == ex["resposta"].replace(" ", "").lower():
-            st.success("Acertou!")
-            st.session_state.acertos_seguidos += 1
-            st.session_state.erros_seguidos = 0
-            st.session_state.total_acertos += 1
+        st.session_state.tentativas += 1
+        # Compara sem espaços e em minúsculas, para avaliar o raciocínio e não a digitação
+        certo = resposta.replace(" ", "").lower() == ex["resposta"].replace(" ", "").lower()
+
+        # Para o nível, só a primeira tentativa conta
+        if st.session_state.tentativas == 1:
+            registrar_resultado(certo)
+
+        # O que o aluno vê, conforme a tentativa
+        if certo:
+            if st.session_state.tentativas == 1:
+                st.success("Acertou!")
+            else:
+                st.success("Agora sim! Você acertou na tentativa " + str(st.session_state.tentativas) + ".")
+            st.session_state.respondida = True
+        elif st.session_state.tentativas == 1:
+            st.error("Ainda não. Tente de novo!")
+            with st.spinner("Preparando uma dica..."):
+                st.info(gerar_dica_ia(ex, resposta))
+        elif st.session_state.tentativas == 2:
+            st.error("Ainda não. Última chance!")
+            with st.spinner("Preparando uma dica..."):
+                st.info(gerar_dica_ia(ex, resposta))
         else:
             st.error("Não foi dessa vez. A resposta era: " + ex["resposta"])
-            st.session_state.erros_seguidos += 1
-            st.session_state.acertos_seguidos = 0
+            st.session_state.respondida = True
 
-        nivel_antigo = st.session_state.nivel
-
-        st.session_state.nivel = atualizar_nivel(
-            st.session_state.nivel,
-            st.session_state.acertos_seguidos,
-            st.session_state.erros_seguidos,
-        )
-
-        if st.session_state.nivel != nivel_antigo:
-            st.session_state.acertos_seguidos = 0
-            st.session_state.erros_seguidos = 0
-
-            if st.session_state.nivel > nivel_antigo:
-                st.balloons()
-                st.info("Você subiu para o nível " + str(st.session_state.nivel) + "!")
-            else:
-                st.info("Você desceu para o nível " + str(st.session_state.nivel) + ".")
-
+    # Botão de próxima questão: só aparece depois que a questão foi encerrada
     if st.session_state.respondida:
         if st.button("Próxima questão"):
-            nova = random.choice(EXERCICIOS)
-            while nova == ex:
-                nova = random.choice(EXERCICIOS)
-            st.session_state.atual = nova
-            st.session_state.respondida = False
-            st.rerun()
-            
-    st.caption("Nível atual: " + str(st.session_state.nivel))
-            
+            carregar_questao(ex)
+            st.rerun()  # roda de novo para desenhar a questão nova
+
+    # Nível e tema atuais
+    st.caption("Nível " + str(st.session_state.nivel) + ": " + TEMAS[st.session_state.nivel])
+
+# ---------- Página Progresso ----------
 elif menu == "Progresso":
     st.title("Progresso")
 
     st.subheader("Nível " + str(st.session_state.nivel) + " de 5")
+    # A barra mostra os degraus subidos: do nível 1 ao 5 são 4 degraus
     fracao = (st.session_state.nivel - 1) / 4
     st.progress(fracao, text=str(round(fracao * 100)) + "% do caminho até o nível máximo")
 
@@ -211,6 +403,7 @@ elif menu == "Progresso":
     col1.metric("Respondidas", st.session_state.total_respondidas)
     col2.metric("Acertos", st.session_state.total_acertos)
 
+    # Evita divisão por zero quando ainda não há respostas
     if st.session_state.total_respondidas > 0:
         taxa = st.session_state.total_acertos / st.session_state.total_respondidas * 100
         col3.metric("Aproveitamento", str(round(taxa)) + "%")
@@ -219,5 +412,3 @@ elif menu == "Progresso":
 
     st.write("Acertos seguidos: " + str(st.session_state.acertos_seguidos) + " (2 sobem o nível)")
     st.write("Erros seguidos: " + str(st.session_state.erros_seguidos) + " (2 descem o nível)")
-    
-
