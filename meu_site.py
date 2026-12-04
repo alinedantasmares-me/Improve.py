@@ -5,6 +5,7 @@
 
 import random            # para sortear as questões
 import streamlit as st   # para transformar o código Python em site
+import streamlit.components.v1 as components  # para os fogos de artifício
 
 # Título e ícone da aba do navegador (precisa ser o primeiro comando do Streamlit)
 st.set_page_config(page_title="Improve.py", page_icon="📚")
@@ -211,6 +212,50 @@ TEMAS = {
 
 # Regra do nível: recebe o nível e os contadores e devolve o nível novo.
 # Não mexe na tela, por isso pode ser testada sozinha (ver teste.py).
+# Ícone de cada página do menu
+ICONES = {
+    "Início": "🏠",
+    "Exercícios": "✏️",
+    "Progresso": "📊",
+}
+
+# Animação de fogos de artifício (HTML e JavaScript), mostrada ao concluir a trilha
+FOGOS_HTML = """
+<canvas id="c" style="width:100%;height:340px;display:block"></canvas>
+<script>
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");
+c.width = c.clientWidth; c.height = 340;
+const cores = ["#7C3AED", "#F59E0B", "#EC4899", "#22C55E", "#3B82F6", "#FDE68A"];
+let particulas = [];
+function explodir() {
+  const x = Math.random() * c.width * 0.8 + c.width * 0.1;
+  const y = Math.random() * 140 + 50;
+  const cor = cores[Math.floor(Math.random() * cores.length)];
+  for (let i = 0; i < 70; i++) {
+    const ang = Math.random() * 2 * Math.PI, vel = Math.random() * 4 + 1;
+    particulas.push({x: x, y: y, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, vida: 70, cor: cor});
+  }
+}
+let quadro = 0;
+function animar() {
+  ctx.clearRect(0, 0, c.width, c.height);
+  if (quadro % 25 === 0 && quadro < 300) explodir();
+  particulas = particulas.filter(p => p.vida > 0);
+  for (const p of particulas) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.vida -= 1;
+    ctx.globalAlpha = p.vida / 70;
+    ctx.fillStyle = p.cor;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 2 * Math.PI); ctx.fill();
+  }
+  quadro += 1;
+  if (quadro < 400) requestAnimationFrame(animar);
+}
+animar();
+</script>
+"""
+
+
 def atualizar_nivel(nivel, acertos, erros):
     if acertos >= 2 and nivel < 5:
         return nivel + 1
@@ -227,6 +272,9 @@ if "nivel" not in st.session_state:
     st.session_state.erros_seguidos = 0
     st.session_state.total_respondidas = 0
     st.session_state.total_acertos = 0
+    st.session_state.vistas = []              # questões já vistas (para não repetir)
+    st.session_state.concluiu = False         # mostra a tela de conclusão
+    st.session_state.trilha_concluida = False  # fica marcado no Progresso
 
 
 # Sorteia uma questão do nível pedido, diferente da que está na tela.
@@ -237,11 +285,23 @@ def sortear_questao(nivel, atual):
         if q["nivel"] == nivel:
             opcoes.append(q)
 
-    # Tira a questão atual, para não repetir a mesma em seguida
-    if atual in opcoes and len(opcoes) > 1:
-        opcoes.remove(atual)
+    # Tira as questões do nível que o aluno já viu
+    novas = []
+    for q in opcoes:
+        if q["codigo"] not in st.session_state.vistas:
+            novas.append(q)
 
-    return random.choice(opcoes)
+    # Se já viu todas do nível, recomeça o ciclo desse nível (menos a atual)
+    if len(novas) == 0:
+        for q in opcoes:
+            if q["codigo"] in st.session_state.vistas:
+                st.session_state.vistas.remove(q["codigo"])
+            if q != atual:
+                novas.append(q)
+
+    escolhida = random.choice(novas)
+    st.session_state.vistas.append(escolhida["codigo"])
+    return escolhida
 
 
 def carregar_questao(atual):
@@ -282,6 +342,22 @@ def registrar_resultado(certo):
         else:
             st.info("Você desceu para o nível " + str(st.session_state.nivel) + ".")
 
+    # Conclusão da trilha: 3 acertos seguidos no nível 5
+    if st.session_state.nivel == 5 and st.session_state.acertos_seguidos >= 3:
+        st.session_state.concluiu = True
+        st.session_state.trilha_concluida = True
+
+
+def ir_para(pagina):
+    # Troca a página aberta. Usada pelos botões do menu e pelo "Começar a praticar".
+    st.session_state.pagina = pagina
+
+
+def recomecar():
+    # Apaga toda a memória do site, como se o aluno abrisse pela primeira vez
+    for chave in list(st.session_state.keys()):
+        del st.session_state[chave]
+
 
 # Modelo de IA usado nas dicas. Confira o nome no Google AI Studio.
 MODELO_IA = "gemini-3.5-flash"
@@ -315,24 +391,101 @@ def gerar_dica_ia(ex, resposta_aluno):
         return "Dica: " + ex["dica2"]
 
 
-# Menu lateral com as três páginas
-menu = st.sidebar.radio("Menu", ["Início", "Exercícios", "Progresso"])
+# Página aberta no momento (começa no Início)
+if "pagina" not in st.session_state:
+    st.session_state.pagina = "Início"
+
+# ---------- Barra lateral ----------
+st.sidebar.title("📚 Improve.py")
+st.sidebar.write("")
+
+# Menu: um botão grande para cada página. O da página aberta fica destacado (primary).
+for pagina in ["Início", "Exercícios", "Progresso"]:
+    if st.session_state.pagina == pagina:
+        tipo = "primary"
+    else:
+        tipo = "secondary"
+    st.sidebar.button(
+        ICONES[pagina] + "  " + pagina,
+        key="menu_" + pagina,
+        type=tipo,
+        use_container_width=True,
+        on_click=ir_para,
+        args=(pagina,),
+    )
+
+menu = st.session_state.pagina
+
+# Cartão com o nível do aluno, sempre visível
+st.sidebar.write("")
+with st.sidebar.container(border=True):
+    st.caption("Seu nível")
+    st.subheader("Nível " + str(st.session_state.nivel))
+    st.write(TEMAS[st.session_state.nivel])
+    st.progress((st.session_state.nivel - 1) / 4)
 
 # ---------- Página Início ----------
 if menu == "Início":
-    st.title("Bem-Vindo!")
-    st.write("Este site ajuda você a descobrir o seu nível e melhorar suas habilidades em programação.")
+    st.title("📚 Improve.py")
+    st.write("Aprenda a ler código Python praticando: você vê um código, diz o que ele "
+             "imprime e o site corrige na hora.")
+
+    st.subheader("Como funciona")
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        with st.container(border=True):
+            st.markdown("**1. Leia o código**")
+            st.write("Um código curto aparece na tela.")
+    with col2:
+        with st.container(border=True):
+            st.markdown("**2. Responda**")
+            st.write("Escreva o que ele vai imprimir.")
+    with col3:
+        with st.container(border=True):
+            st.markdown("**3. Aprenda com o erro**")
+            st.write("Errou? Ganhe uma dica e tente de novo.")
+
+    st.subheader("Sua trilha")
+    for n in range(1, 6):
+        st.write("**Nível " + str(n) + "** · " + TEMAS[n])
+    st.info("Acerte 2 seguidas para subir de nível. Errou 2 seguidas, você desce um. "
+            "No nível 5, acerte 3 seguidas para concluir a trilha!")
+
+    st.button("Começar a praticar", type="primary", on_click=ir_para, args=("Exercícios",))
+
 # ---------- Página Exercícios ----------
 elif menu == "Exercícios":
-    st.title("Exercícios")
+    st.title("✏️ Exercícios")
+
+    # Tela de conclusão da trilha, com fogos de artifício
+    if st.session_state.concluiu:
+        st.header("🏆 Trilha concluída!")
+        # st.iframe existe nas versões novas do Streamlit; nas antigas, usa components.html
+        if hasattr(st, "iframe"):
+            st.iframe(FOGOS_HTML, height=350)
+        else:
+            components.html(FOGOS_HTML, height=350)
+        st.success("Você acertou 3 seguidas no nível 5. Parabéns!")
+        col1, col2 = st.columns(2)
+        if col1.button("Continuar praticando"):
+            st.session_state.concluiu = False
+            st.session_state.acertos_seguidos = 0
+            carregar_questao(st.session_state.atual)
+            st.rerun()
+        col2.button("Recomeçar do nível 1", on_click=recomecar)
+        st.stop()  # não mostra a questão enquanto a tela de conclusão está aberta
 
     # Primeira questão, quando a página abre pela primeira vez
     if "atual" not in st.session_state:
         carregar_questao(None)
 
     ex = st.session_state.atual
-    st.subheader("O que este código imprime?")
-    st.code(ex["codigo"], language="python")
+
+    # Questão dentro de uma caixa, com o nível e o tema em cima
+    with st.container(border=True):
+        st.caption("Nível " + str(st.session_state.nivel) + " · " + TEMAS[st.session_state.nivel])
+        st.subheader("O que este código imprime?")
+        st.code(ex["codigo"], language="python")
 
     # Dica 1: opcional, antes de responder
     if not st.session_state.respondida:
@@ -344,7 +497,7 @@ elif menu == "Exercícios":
     # Formulário: permite enviar com Enter e limpa a caixa depois do envio
     with st.form("form_resposta", clear_on_submit=True):
         resposta = st.text_input("Sua resposta")
-        verificar = st.form_submit_button("Verificar")
+        verificar = st.form_submit_button("Verificar", type="primary")
 
     # Três situações ao enviar: questão já encerrada, resposta vazia ou resposta válida
     if verificar and st.session_state.respondida:
@@ -369,6 +522,8 @@ elif menu == "Exercícios":
             else:
                 st.success("Agora sim! Você acertou na tentativa " + str(st.session_state.tentativas) + ".")
             st.session_state.respondida = True
+            if st.session_state.concluiu:
+                st.rerun()  # vai direto para a tela de conclusão
         elif st.session_state.tentativas == 1:
             st.error("Ainda não. Tente de novo!")
             with st.spinner("Preparando uma dica..."):
@@ -387,12 +542,13 @@ elif menu == "Exercícios":
             carregar_questao(ex)
             st.rerun()  # roda de novo para desenhar a questão nova
 
-    # Nível e tema atuais
-    st.caption("Nível " + str(st.session_state.nivel) + ": " + TEMAS[st.session_state.nivel])
 
 # ---------- Página Progresso ----------
 elif menu == "Progresso":
-    st.title("Progresso")
+    st.title("📊 Progresso")
+
+    if st.session_state.trilha_concluida:
+        st.success("🏆 Trilha concluída!")
 
     st.subheader("Nível " + str(st.session_state.nivel) + " de 5")
     # A barra mostra os degraus subidos: do nível 1 ao 5 são 4 degraus
@@ -412,3 +568,14 @@ elif menu == "Progresso":
 
     st.write("Acertos seguidos: " + str(st.session_state.acertos_seguidos) + " (2 sobem o nível)")
     st.write("Erros seguidos: " + str(st.session_state.erros_seguidos) + " (2 descem o nível)")
+
+    # Trilha: ✅ níveis passados, ➡️ nível atual, ⬜ níveis que faltam
+    st.subheader("Sua trilha")
+    for n in range(1, 6):
+        if n < st.session_state.nivel or st.session_state.trilha_concluida:
+            marca = "✅"
+        elif n == st.session_state.nivel:
+            marca = "➡️"
+        else:
+            marca = "⬜"
+        st.write(marca + " Nível " + str(n) + " · " + TEMAS[n])

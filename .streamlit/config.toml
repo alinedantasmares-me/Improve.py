@@ -1,0 +1,7 @@
+# Cores do site (as mesmas dos slides)
+[theme]
+base = "light"
+primaryColor = "#7C3AED"
+backgroundColor = "#FBF8FF"
+secondaryBackgroundColor = "#F1EAFE"
+textColor = "#1E1B3A"
