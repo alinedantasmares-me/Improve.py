@@ -1,12 +1,12 @@
 # Improve.py
 
-Site para iniciantes praticarem a leitura de código Python. O aluno vê um código curto, escreve o que ele imprime e o site corrige na hora. O nível do aluno sobe ou desce conforme o desempenho, e cada nível tem um tema.
+Site para iniciantes praticarem a leitura de código Python. O aluno vê um código curto, escreve o que ele imprime e o site diz na hora se acertou; em caso de erro, dá dicas e novas tentativas antes de mostrar a resposta. O nível do aluno sobe ou desce conforme o desempenho, e cada nível tem um tema.
 
 Projeto da disciplina de Algoritmos e Programação de Computadores (APC), feito por Aline Dantas Mares.
 
 ## O problema
 
-Quem está começando a programar costuma ler um código sem ter certeza do que ele faz. O sistema usado nas aulas mostra que o aluno errou, mas não mostra a resposta certa nem o porquê. Além disso, os exercícios são iguais para todos, sem acompanhar o ritmo de cada um.
+Quem está começando a programar costuma ler um código sem ter certeza do que ele faz. O juiz automático do Aprender 3, usado nas aulas, mostra que o aluno errou, mas não mostra a resposta certa nem o porquê. Além disso, os exercícios são iguais para todos, sem acompanhar o ritmo de cada um.
 
 ## Funcionalidades
 
@@ -18,7 +18,10 @@ Quem está começando a programar costuma ler um código sem ter certeza do que 
   - antes de responder, o aluno pode pedir uma dica sobre o assunto;
   - depois de errar, recebe uma dica gerada por IA sobre o erro dele e tenta de novo;
   - depois do terceiro erro, vê a resposta certa.
-- **Página de Progresso:** nível, barra de progresso, questões respondidas, acertos e aproveitamento.
+- **Sem repetição:** o aluno só vê de novo uma questão depois de passar por todas as do nível.
+- **Conclusão da trilha:** 3 acertos seguidos no nível 5 abrem uma tela de conclusão com fogos de artifício.
+- **Página de Progresso:** nível, barra de progresso, questões respondidas, acertos, aproveitamento e a trilha dos níveis.
+- **Interface própria:** menu com botões, cartão com o nível na barra lateral e cores definidas em `.streamlit/config.toml`.
 
 ## Como rodar
 
@@ -59,7 +62,9 @@ Tudo fica em `meu_site.py`, nesta ordem:
 | `sortear_questao` | Sorteia uma questão do nível do aluno, sem repetir a anterior |
 | `carregar_questao` | Prepara uma questão nova (zera tentativas e dica) |
 | `registrar_resultado` | Atualiza totais, contadores e nível na primeira tentativa |
-| `gerar_dica_ia` | Pede à IA uma dica sobre o erro; se falhar, usa a dica escrita |
+| `gerar_dica_ia` | Pede à IA uma dica sobre o erro; se falhar ou revelar a resposta, usa a dica escrita |
+| `mostrar_fogos` | Mostra a animação de fogos de artifício na conclusão da trilha |
+| `ir_para` e `recomecar` | Trocam a página aberta e apagam o progresso para recomeçar |
 | Páginas | Início, Exercícios e Progresso |
 
 O arquivo `teste.py` testa a regra do nível sozinha, sem abrir o site:
@@ -68,12 +73,34 @@ O arquivo `teste.py` testa a regra do nível sozinha, sem abrir o site:
 py teste.py
 ```
 
-## Verificação
+O arquivo `avaliar_dicas.py` refaz a avaliação das dicas da IA (precisa da chave da API) e salva o resultado em `avaliacao_dicas.csv`:
 
-- A regra do nível foi testada em 5 situações (`teste.py`).
-- O código de cada questão foi executado para conferir a resposta cadastrada.
-- O site foi testado do nível 1 ao 5 e de volta ao 1.
-- A dica da IA é conferida: se ela contiver a resposta certa, o site descarta e usa a dica escrita.
+```
+py avaliar_dicas.py
+```
+
+## Verificação e avaliação
+
+**Verificação técnica**
+
+- A regra do nível foi testada em 5 situações (`teste.py`): 5 de 5 corretas.
+- O código de cada uma das 20 questões foi executado para conferir a resposta cadastrada: 20 de 20 corretas.
+- O site foi testado com uso simulado: subir do nível 1 ao 5, três tentativas, resposta vazia, envio repetido e sorteio sem repetição.
+
+**Teste informal de uso:** uma pessoa usou o site e apontou questões repetidas e a falta de um encerramento. Os dois problemas foram corrigidos.
+
+**Avaliação das dicas da IA:** o script `avaliar_dicas.py` enviou à IA, para cada questão, uma resposta errada típica de iniciante, com o mesmo pedido que o site faz, e salvou as dicas em `avaliacao_dicas.csv`. A utilidade de cada dica foi avaliada manualmente pela autora.
+
+| Medida | Resultado |
+| --- | --- |
+| Dicas geradas com sucesso | 20 de 20 |
+| Dicas que revelaram a resposta (verificação automática) | 0 de 20 |
+| Dicas consideradas úteis | 17 de 20 |
+| Tempo de resposta da IA | mediana de 6,2 s (de 3,4 s a 33,1 s) |
+
+As dicas das questões 15 e 16 (`if`/`else`) quase entregaram a resposta, porque só existem duas saídas possíveis, e a da questão 17 estava correta, mas confusa.
+
+**Limitação:** o experimento com alunos previsto na especificação (dois grupos, pré-teste e pós-teste) não foi realizado; por isso, o efeito do site na aprendizagem ainda não foi medido.
 
 ## Uso de IA Generativa
 
